@@ -19,12 +19,20 @@ tier_cutoff = {
 }
 
 class Tiers(db.Model):
-    gender = db.Column(db.String, unique = True, primary_key = True, nullable = False)
+    id = db.Column(db.Integer, primary_key = True)
+    gender = db.Column(db.String, unique = True, nullable = False)
     tier_1 = db.Column(db.Integer)
     tier_2 = db.Column(db.Integer)
 
     def __repr__(self):
         return f"gender: {self.gender}, tier 1: {self.tier_1}, tier 2: {self.tier_2}"
+
+
+def seed_tiers(): #used to create the first rows for each gender everytime a new database is created. 
+    for gender in ("Man/Boy", "Woman/Girl"):
+        if not Tiers.query.filter_by(gender = gender).first(): ## look up what these query mean ## DIG DEEPER INTO SQL ALCHEMY
+            db.session.add(Tiers(gender = gender, tier_1 = 0, tier_2 = 0))
+    db.session.commit()
     
 
 
@@ -95,6 +103,6 @@ def draftboard():
 if __name__ == "__main__":
     with app.app_context():
         db.create_all()
-
+        seed_tiers()
         
     app.run(debug=True)
