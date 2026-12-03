@@ -9,32 +9,39 @@ from draft_sheet import generateDraftSheet
 app = Flask(__name__)
 
 app.config['SECRET_KEY'] = 'e6958684b626fad00305cd8a24d73b9d'
-app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///site.db'
+app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///site.db' #connection string, site.db is the file name, basically sets up a connection to use sqllite
 
-db = SQLAlchemy(app)
+db = SQLAlchemy(app) #creates a db object
 
-tier_cutoff = {
-    "Man/Boy": {"tier_1": 0, "tier_2": 0},
-    "Woman/Girl": {"tier_1": 0, "tier_2": 0}
-}
-
-class Tiers(db.Model):
-    id = db.Column(db.Integer, primary_key = True)
-    gender = db.Column(db.String, unique = True, nullable = False)
-    tier_1 = db.Column(db.Integer)
-    tier_2 = db.Column(db.Integer)
+class Tiers(db.Model): #table blueprint
+    id = db.Column(db.Integer, primary_key = True) #unique id for each row
+    gender = db.Column(db.String, unique = True, nullable = False) 
+    tier_1 = db.Column(db.Integer, nullable = False, default = 0)
+    tier_2 = db.Column(db.Integer, nullable = False, default = 0)
 
     def __repr__(self):
         return f"gender: {self.gender}, tier 1: {self.tier_1}, tier 2: {self.tier_2}"
 
 
-def seed_tiers(): #used to create the first rows for each gender everytime a new database is created. 
+def seed_tiers(): #used to create the first rows for each gender everytime table is created. 
     for gender in ("Man/Boy", "Woman/Girl"):
         if not Tiers.query.filter_by(gender = gender).first(): ## look up what these query mean ## DIG DEEPER INTO SQL ALCHEMY
             db.session.add(Tiers(gender = gender, tier_1 = 0, tier_2 = 0))
     db.session.commit()
-    
 
+def get_tier_cutoffs():
+    return {
+        row.gender: {"tier_1": row.tier_1, "tier_2": row.tier_2}
+        for row in Tiers.query.all()
+    }
+
+
+def save_tier_cutoffs(cutoffs):
+    for gender, values in cutoffs.items():
+        row = Tiers.query.filter_by(gender=gender).first()
+        row.tier_1 = values["tier_1"]
+        row.tier_2 = values["tier_2"]
+    db.session.commit()
 
 @app.route("/")
 @app.route("/home")
@@ -50,7 +57,7 @@ def scoring():
 
     if request.method == "POST":
         for key, value in request.form.items():
-                print(key)
+                #print(key)
                 df.loc[df['USAU_member_id'].astype(str) == key, 'manual adjustment'] = float(value)
         df.to_csv("data/scoring.csv", index=False)
         flash('Manual adjustments saved!', 'success')
@@ -65,17 +72,25 @@ def tier():
     df = pd.DataFrame()
     form = TierForm()
     if form.validate_on_submit():
-        flash('Tier cutoffs saved!', 'success')
-        #tier_cutoff = {
-        #    "Man/Boy": {"tier_1": form.mmpOneCutOff.data, "tier_2": form.mmpTwoCutOff.data},
-        #    "Woman/Girl": {"tier_1": form.wmpOneCutOff.data, "tier_2": form.wmpTwoCutOff.data}
-        #}
 
-        t_men = Tiers(gender = "Man/Boy", tier_1 = form.mmpOneCutOff.data, tier_2 = form.mmpTwoCutOff.data)
-        t_women = Tiers(gender = "Woman/Girl", tier_1 = form.wmpOneCutOff.data, tier_2 = form.wmpTwoCutOff.data)
-        db.session.add(t_men)
-        db.session.add(t_women)
-        db.commit()
+        submitted_cutoff_input = {
+            "Man/Boy": {"tier_1": form.mmpOneCutOff.data, "tier_2":form.mmpTwoCutOff.data},
+            "Woman/Girl": {"tier_1":form.wmpOneCutOff.data, "tier_2":form.wmpTwoCutOff.data}
+        }
+
+        save_tier_cutoffs(submitted_cutoff_input)
+        flash('Tier cutoffs saved!', 'success')
+        return redirect(url_for('tier'))
+
+
+
+
+    tier_cutoff = get_tier_cutoffs()
+    if request.method == 'GET':
+        form.mmpOneCutOff.data = tier_cutoff["Man/Boy"]["tier_1"]
+        form.mmpTwoCutOff.data = tier_cutoff["Man/Boy"]["tier_2"]
+        form.wmpOneCutOff.data = tier_cutoff["Woman/Girl"]["tier_1"]
+        form.wmpTwoCutOff.data = tier_cutoff["Woman/Girl"]["tier_2"]
 
 
 
@@ -90,6 +105,7 @@ def tier():
 
 @app.route("/draftsheet")
 def draftsheet():
+    tier_cutoff = get_tier_cutoffs()
     df = generateDraftSheet(tier_cutoff)
     players = df.to_dict('records')
     columns = df.columns.tolist()
@@ -101,8 +117,8 @@ def draftboard():
     return render_template("draft-board.html", title = "Draft Board")
 
 if __name__ == "__main__":
-    with app.app_context():
-        db.create_all()
+    with app.app_context(): #creates the sqllite table 
+        db.create_all() #creates any table that doesn't exist yet, where sites.db and tiers are created 
         seed_tiers()
         
     app.run(debug=True)
