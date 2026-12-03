@@ -29,24 +29,67 @@
             </fieldset>
         </form>
     </div>
-    <div class="table-responsive mt-4 mx-auto border rounded" style="max-height: 80vh; font-size: 0.85rem; max-width: 93%;">
-            <table class='table table-sm table-light table-hover table-bordered'>
-                <thead style="position: sticky; top: 0; z-index: 1;">
-                    <tr>
-                        {% for col in columns %}
-                            <th scope="col">{{ col }}</th>
-                        {% endfor %}
-                    </tr>
-                </thead>
-                <tbody class='table-group-divider'>
-                    {% for player in players %}
-                    <tr class="table-hover">
-                        {% for col in columns %}
-                                <td>{{ player[col] }}</td>
-                        {% endfor %}
-                    </tr>
+
+    <div class="d-flex gap-2 mt-4 mx-auto" style="max-width: 93%;">
+        <input type="text" id="searchBox" class="form-control form-control-sm"
+               placeholder="Search player names..." style="max-width: 300px;">
+        <select id="genderFilter" class="form-select form-select-sm" style="max-width: 180px;">
+            <option value="">All genders</option>
+            <option value="Man/Boy">Man/Boy</option>
+            <option value="Woman/Girl">Woman/Girl</option>
+        </select>
+        <select id="tierFilter" class="form-select form-select-sm" style="max-width: 150px;">
+            <option value="">All tiers</option>
+            <option value="1">Tier 1</option>
+            <option value="2">Tier 2</option>
+            <option value="3">Tier 3</option>
+        </select>
+    </div>
+
+    <div class="table-responsive mt-3 mx-auto border rounded" style="max-height: 80vh; font-size: 0.85rem; max-width: 93%;">
+        <table class='table table-sm table-light table-hover table-bordered' id="tierTable">
+            <thead style="position: sticky; top: 0; z-index: 1;">
+                <tr>
+                    {% for col in columns %}
+                        <th scope="col">{{ col }}</th>
                     {% endfor %}
-                </tbody>
-            </table>
-        </div>
+                </tr>
+            </thead>
+            <tbody class='table-group-divider'>
+                {% for player in players %}
+                <tr data-name="{{ player['Name'] }}"
+                    data-gender="{{ player['gender_id'] }}"
+                    data-tier="{{ player['tier'] }}">
+                    {% for col in columns %}
+                        <td>{{ player[col] }}</td>
+                    {% endfor %}
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <script>
+        const searchBox = document.getElementById("searchBox");
+        const genderFilter = document.getElementById("genderFilter");
+        const tierFilter = document.getElementById("tierFilter");
+        const rows = document.querySelectorAll("#tierTable tbody tr");
+
+        function filterRows() {
+            const term = searchBox.value.toLowerCase().trim();
+            const gender = genderFilter.value;
+            const tier = tierFilter.value;
+
+            rows.forEach(row => {
+                const matchesName = row.dataset.name.toLowerCase().includes(term);
+                const matchesGender = !gender || row.dataset.gender === gender;
+                const matchesTier = !tier || row.dataset.tier === tier;
+                row.style.display = (matchesName && matchesGender && matchesTier) ? "" : "none";
+            });
+        }
+
+        searchBox.addEventListener("input", filterRows);
+        genderFilter.addEventListener("change", filterRows);
+        tierFilter.addEventListener("change", filterRows);
+    </script>
 {% endblock content %}
