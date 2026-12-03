@@ -1,6 +1,6 @@
 #luk
 
-from flask import Flask, render_template, url_for, request, flash, redirect
+from flask import Flask, render_template, url_for, request, flash, redirect, Response
 from flask_sqlalchemy import SQLAlchemy
 import pandas as pd
 from forms import TierForm
@@ -57,8 +57,9 @@ def scoring():
 
     if request.method == "POST":
         for key, value in request.form.items():
-                #print(key)
-                df.loc[df['USAU_member_id'].astype(str) == key, 'manual adjustment'] = float(value)
+            if not value.strip():
+                continue
+            df.loc[df['USAU_member_id'].astype(str) == key, 'manual adjustment'] = float(value)
         df.to_csv("data/scoring.csv", index=False)
         flash('Manual adjustments saved!', 'success')
         
@@ -111,6 +112,19 @@ def draftsheet():
     columns = df.columns.tolist()
 
     return render_template("draft-sheet.html", title = 'Draft Sheet', players = players, columns = columns)
+
+
+@app.route("/draftsheet/export")
+def export_draftsheet():
+    tier_cutoff = get_tier_cutoffs()
+    df = generateDraftSheet(tier_cutoff)
+    csv_data = df.to_csv(index=False, float_format="%.3f")
+
+    return Response(
+        csv_data,
+        mimetype="text/csv",
+        headers={"Content-Disposition": "attachment; filename=draft_sheet.csv"}
+    )
 
 @app.route("/draftboard")
 def draftboard():

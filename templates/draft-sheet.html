@@ -1,5 +1,9 @@
 {% extends "layout.html" %}
 {% block content %}
+    <div class="text-end mx-auto mt-4 mb-2" style="max-width: 93%;">
+        <a href="{{ url_for('export_draftsheet') }}" class="btn btn-outline-secondary btn-sm">Export CSV</a>
+    </div>
+
     <div class="table-responsive mt-4 mx-auto border rounded" style="max-height: 80vh; font-size: 0.85rem; max-width: 93%;">
             <table class='table table-sm table-light table-hover table-bordered'>
                 <thead style="position: sticky; top: 0; z-index: 1;">
