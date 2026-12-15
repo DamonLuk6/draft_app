@@ -1,4 +1,58 @@
-{% extends "layout.html"%}
+{% extends "layout.html" %}
 {% block content %}
-    <h1>Draft Board Goes Here</h1>
+    <div class="text-end mx-auto mt-4" style="max-width: 93%;">
+        <a href="{{ url_for('new_draft') }}" class="btn btn-primary btn-sm"
+           onclick="return confirm('Start a new draft? This replaces the current teams.');">New Draft</a>
+    </div>
+
+    {% if board %}
+    <div class="table-responsive mt-3 mx-auto border rounded" style="max-width: 93%; font-size: 0.85rem;">
+        <table class="table table-sm table-light table-hover table-bordered mb-0">
+            <thead>
+                <tr><th>Team</th><th>Captains</th><th>Team Score</th></tr>
+            </thead>
+            <tbody>
+                {% for row in rows %}
+                <tr>
+                    <td>{{ row.team }}</td>
+                    <td>{{ row.captains }}</td>
+                    <td>{{ row.score }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <div class="table-responsive mt-4 mx-auto border rounded" style="max-width: 93%; font-size: 0.85rem;">
+        <table class="table table-sm table-light table-bordered mb-0" style="table-layout: fixed; min-width: {{ 120 * board|length + 50 }}px;">
+            <thead>
+                <tr>
+                    <th class="text-center" style="width: 50px;">#</th>
+                    {% for t in board %}
+                        <th class="text-center">{{ t.team }}</th>
+                    {% endfor %}
+                </tr>
+            </thead>
+            <tbody>
+                {% for i in range(num_rows) %}
+                <tr>
+                    <td class="text-center text-muted">{{ i + 1 }}</td>
+                    {% for t in board %}
+                        {% if i < t.players|length %}
+                            {% set p = t.players[i] %}
+                            <td {% if p.is_captain %}class="table-info fw-bold"{% endif %}>
+                                {{ p.name }}{% if p.is_captain %} (C){% endif %}
+                            </td>
+                        {% else %}
+                            <td>&nbsp;</td>
+                        {% endif %}
+                    {% endfor %}
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <p class="text-center mt-4">No draft yet. Click New Draft.</p>
+    {% endif %}
 {% endblock content %}

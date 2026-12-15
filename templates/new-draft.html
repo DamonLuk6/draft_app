@@ -1,0 +1,69 @@
+{% extends "layout.html" %}
+{% block content %}
+    <div class="mx-auto mt-4" style="max-width: 93%;">
+        {% if not n %}
+            <form method="GET" class="d-flex gap-2 align-items-end">
+                <div>
+                    <label class="form-label">Number of teams</label>
+                    <input type="number" name="n" min="2" max="20" class="form-control form-control-sm" required>
+                </div>
+                <button type="submit" class="btn btn-primary btn-sm">Next</button>
+            </form>
+        {% else %}
+            <datalist id="playerList">
+                {% for p in players %}
+                    <option value="{{ p.name }}"></option>
+                {% endfor %}
+            </datalist>
+
+            <form method="POST">
+                <input type="hidden" name="num_teams" value="{{ n }}">
+                <table class="table table-sm table-bordered">
+                    <thead>
+                        <tr><th>Team</th><th>Captain 1</th><th>Captain 2 (optional)</th></tr>
+                    </thead>
+                    <tbody>
+                        {% for i in range(1, n + 1) %}
+                        <tr>
+                            <td>Team {{ i }}</td>
+                            <td>
+                                <input type="text" list="playerList" class="form-control form-control-sm captain-input"
+                                       placeholder="Search name..." autocomplete="off" required>
+                                <input type="hidden" name="captain1_{{ i }}">
+                            </td>
+                            <td>
+                                <input type="text" list="playerList" class="form-control form-control-sm captain-input"
+                                       placeholder="Search name (optional)..." autocomplete="off">
+                                <input type="hidden" name="captain2_{{ i }}">
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+                <div class="text-end">
+                    <button type="submit" class="btn btn-primary btn-sm">Create Draft</button>
+                </div>
+            </form>
+
+            <script>
+                const allPlayers = {{ players|tojson }};
+                const nameToId = Object.fromEntries(allPlayers.map(p => [p.name, p.id]));
+
+                document.querySelectorAll(".captain-input").forEach(input => {
+                    const hidden = input.nextElementSibling;
+
+                    function sync() {
+                        const id = nameToId[input.value];
+                        hidden.value = id || "";
+                        input.setCustomValidity(
+                            input.value && !id ? "Pick a name from the list" : ""
+                        );
+                    }
+
+                    input.addEventListener("input", sync);
+                    input.addEventListener("change", sync);
+                });
+            </script>
+        {% endif %}
+    </div>
+{% endblock content %}
